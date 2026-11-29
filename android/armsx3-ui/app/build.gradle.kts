@@ -28,14 +28,14 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.armsx3"
+        applicationId = "com.pixelcode.cellion"
         // Set per variant by android/build-variants.sh: 33 for the A13 build (NDK 28), 35 for
         // the A15 build (NDK 29). The core is compiled against the matching API, so these must
         // agree -- an APK that installs below its core's target is a dlopen failure at boot.
         minSdk = (project.findProperty("armsx3.minSdk") as String?)?.toInt() ?: 33
         targetSdk = 37
-        versionCode = 119
-        versionName = "1.7.3"
+        versionCode = 1
+        versionName = "0.1.0-alpha.1"
 
         // ARMSX2's UI reads these. STORAGE_ALL_FILES gates the all-files storage path in
         // onboarding; IN_APP_UPDATER gates the in-app GitHub-release updater.
@@ -47,8 +47,8 @@ android {
         // permissions have moved into the github flavor's manifest, so the play bundle does not
         // declare them at all.
         buildConfigField("boolean", "STORAGE_ALL_FILES", "true")
-        buildConfigField("boolean", "IN_APP_UPDATER", "true")
-        buildConfigField("boolean", "FRAME_GENERATION", "true")
+        buildConfigField("boolean", "IN_APP_UPDATER", "false")
+        buildConfigField("boolean", "FRAME_GENERATION", "false")
 
         // The URI scheme Discord sign-in returns through. github keeps the SDK's default,
         // discord-<application id>, so DISCORD_AUTH_SCHEME is empty; play overrides both below.
@@ -94,7 +94,7 @@ android {
 
         create("play") {
             dimension = "distribution"
-            applicationId = "com.armsx3.play"
+            applicationId = "com.pixelcode.cellion.play"
 
             buildConfigField("boolean", "STORAGE_ALL_FILES", "false")
             buildConfigField("boolean", "IN_APP_UPDATER", "false")

@@ -701,21 +701,38 @@ struct GraphicsFrame : GSFrameBase {
     {
       const u64 now = get_system_time();
 
-      m_frames_since_log++;
-
-      if (!m_fps_window_start) {
-        m_fps_window_start = now;
-      } else if (now - m_fps_window_start >= 5'000'000) {
-        const double secs = (now - m_fps_window_start) / 1'000'000.0;
-        const double fps = m_frames_since_log / secs;
-
-        // warning, so Android's logcat sink keeps it.
-        armsx3_android.warning("Framerate: %.1f fps (%u frames in %.1fs)", fps,
-                              m_frames_since_log, secs);
-
+      // Cellion: count intervals between guest flip callbacks, not generated frames.
+      // Fixed-size counters; no allocation or per-frame log I/O on the render thread.
+      if (!m_fps_window_start || now < m_last_guest_flip) {
         m_fps_window_start = now;
         m_frames_since_log = 0;
+        m_over_budget = m_over_50ms = m_over_100ms = 0;
+        m_max_guest_interval = 0;
+      } else {
+        const u64 interval = now - m_last_guest_flip;
+        ++m_frames_since_log;
+        if (interval > 33'334) ++m_over_budget;
+        if (interval > 50'000) ++m_over_50ms;
+        if (interval > 100'000) ++m_over_100ms;
+        if (interval > m_max_guest_interval) m_max_guest_interval = interval;
+
+        if (now - m_fps_window_start >= 5'000'000) {
+          const double secs = (now - m_fps_window_start) / 1'000'000.0;
+          const double fps = m_frames_since_log / secs;
+          armsx3_android.warning("Framerate: %.1f fps (%u frames in %.1fs)", fps,
+                                m_frames_since_log, secs);
+          armsx3_android.warning(
+              "CELLION_FRAME_WINDOW fps=%.2f samples=%u elapsed_s=%.3f max_ms=%.3f over33=%u over50=%u over100=%u",
+              fps, m_frames_since_log, secs, m_max_guest_interval / 1000.0,
+              m_over_budget, m_over_50ms, m_over_100ms);
+
+          m_fps_window_start = now;
+          m_frames_since_log = 0;
+          m_over_budget = m_over_50ms = m_over_100ms = 0;
+          m_max_guest_interval = 0;
+        }
       }
+      m_last_guest_flip = now;
     }
 
 #ifdef RSX_GLES
@@ -739,6 +756,11 @@ struct GraphicsFrame : GSFrameBase {
 private:
   u64 m_fps_window_start = 0;
   u32 m_frames_since_log = 0;
+  u64 m_last_guest_flip = 0;
+  u64 m_max_guest_interval = 0;
+  u32 m_over_budget = 0;
+  u32 m_over_50ms = 0;
+  u32 m_over_100ms = 0;
 
 public:
   // These two drive the resize check in VKGSRender::present_frame, so a stale value here does not
@@ -4836,7 +4858,7 @@ extern "C" bool _armsx3_initialize(std::string_view rootDir,
   // which is what makes a driver experiment possible on a device that is not rooted.
   std::string env_path = g_android_executable_dir + "driver_env.txt";
   if (!fs::is_file(env_path)) {
-    if (const std::string ext = "/sdcard/Android/data/com.armsx3/files/driver_env.txt";
+    if (const std::string ext = "/sdcard/Android/data/com.pixelcode.cellion/files/driver_env.txt";
         fs::is_file(ext)) {
       env_path = ext;
     }

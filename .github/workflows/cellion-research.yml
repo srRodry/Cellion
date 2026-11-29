@@ -53,7 +53,29 @@ jobs:
 
       - name: Install the NDK, CMake and ccache
         run: |
-          sdkmanager "ndk;${NDK_VERSION}" "cmake;${CMAKE_VERSION}" "platforms;android-37" < <(yes)
+          # Install stable native tools independently from the Java API platform.
+          sdkmanager "ndk;${NDK_VERSION}" "cmake;${CMAKE_VERSION}" < <(yes)
+          test -f "$ANDROID_HOME/ndk/$NDK_VERSION/source.properties"
+          test -x "$ANDROID_HOME/cmake/$CMAKE_VERSION/bin/cmake"
+
+          # API 37 may not be published on this SDK mirror's stable channel.
+          # Prefer the exact upstream platform when available; fall back to 36
+          # only with a matching Gradle compile/target SDK and dependency preflight.
+          sdk=37
+          if [[ ! -f "$ANDROID_HOME/platforms/android-$sdk/android.jar" ]]; then
+            if ! sdkmanager --channel=3 "platforms;android-$sdk" < <(yes); then
+              echo "::warning::API 37 not available; trying API 36"
+            fi
+          fi
+          if [[ ! -f "$ANDROID_HOME/platforms/android-$sdk/android.jar" ]]; then
+            sdk=36
+            if [[ ! -f "$ANDROID_HOME/platforms/android-$sdk/android.jar" ]]; then
+              sdkmanager "platforms;android-$sdk" < <(yes)
+            fi
+          fi
+          test -f "$ANDROID_HOME/platforms/android-$sdk/android.jar"
+          echo "CELLION_COMPILE_SDK=$sdk" >> "$GITHUB_ENV"
+          echo "Cellion Android SDK: $sdk"
           # ccache comes from its release page so an Ubuntu mirror outage cannot fail the job.
           ccache_dir="ccache-${CCACHE_VERSION}-linux-x86_64-musl-static"
           curl -fsSL --retry 5 -o ccache.tar.gz \
@@ -63,6 +85,14 @@ jobs:
           sudo install "${ccache_dir}/ccache" /usr/local/bin/ccache
           rm -rf ccache.tar.gz "${ccache_dir}"
           ccache --version | head -1
+
+      - name: Validate Android UI dependencies before native compilation
+        working-directory: android/armsx3-ui
+        run: |
+          ./gradlew :app:checkGithubReleaseAarMetadata \
+            -Pcellion.compileSdk="$CELLION_COMPILE_SDK" \
+            -Parmsx3.minSdk="$ANDROID_API" \
+            -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" --stacktrace
 
       # The core links against FFmpeg that android/ffmpeg.cmake builds once into build-ffmpeg/.
       - name: Restore FFmpeg
@@ -134,7 +164,7 @@ jobs:
         env:
           CFLAGS: -w
           CXXFLAGS: -w
-        run: ./gradlew :app:assembleGithubRelease -Parmsx3.minSdk=$ANDROID_API -Dorg.gradle.jvmargs="-Xmx6g -Dfile.encoding=UTF-8" --stacktrace
+        run: ./gradlew :app:assembleGithubRelease -Pcellion.compileSdk="$CELLION_COMPILE_SDK" -Parmsx3.minSdk=$ANDROID_API -Dorg.gradle.jvmargs="-Xmx6g -Dfile.encoding=UTF-8" --stacktrace
 
       - name: Upload the APK
         uses: actions/upload-artifact@v4

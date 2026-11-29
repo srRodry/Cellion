@@ -25,7 +25,7 @@ plugins {
 
 android {
     namespace = "com.armsx2"
-    compileSdk = 37
+    compileSdk = providers.gradleProperty("cellion.compileSdk").orElse("37").get().toInt()
 
     defaultConfig {
         applicationId = "com.pixelcode.cellion"
@@ -33,7 +33,7 @@ android {
         // the A15 build (NDK 29). The core is compiled against the matching API, so these must
         // agree -- an APK that installs below its core's target is a dlopen failure at boot.
         minSdk = (project.findProperty("armsx3.minSdk") as String?)?.toInt() ?: 33
-        targetSdk = 37
+        targetSdk = providers.gradleProperty("cellion.compileSdk").orElse("37").get().toInt()
         versionCode = 1
         versionName = "0.1.0-alpha.1"
 

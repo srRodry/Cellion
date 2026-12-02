@@ -609,6 +609,13 @@ private fun MenuPage(
         ) {
             if (compact) CompactMenuTabs(state.tab, viewModel::selectTab)
             MenuHeader(compact, state.hardcore, state.richPresence, state.gameCRC, onOpenFriends, onPeek)
+            val exportContext = androidx.compose.ui.platform.LocalContext.current
+            androidx.compose.material3.Button(
+                onClick = { CellionLogExport.share(exportContext) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+            ) {
+                Text(CellionLogExport.label)
+            }
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 8.dp),
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.34f),

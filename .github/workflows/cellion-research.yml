@@ -95,6 +95,14 @@ jobs:
             -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" --stacktrace
 
       # The core links against FFmpeg that android/ffmpeg.cmake builds once into build-ffmpeg/.
+      - name: Validate Kotlin sources before native compilation
+        working-directory: android/armsx3-ui
+        run: |
+          ./gradlew :app:compileGithubReleaseKotlin \
+            -Pcellion.compileSdk="$CELLION_COMPILE_SDK" \
+            -Parmsx3.minSdk="$ANDROID_API" \
+            -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" --stacktrace
+
       - name: Restore FFmpeg
         uses: actions/cache@v4
         with:
@@ -169,7 +177,7 @@ jobs:
       - name: Upload the APK
         uses: actions/upload-artifact@v4
         with:
-          name: cellion-alpha1-android-arm64
+          name: cellion-alpha2-android-arm64
           path: android/armsx3-ui/app/build/outputs/apk/github/release/*.apk
           if-no-files-found: error
 

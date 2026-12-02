@@ -210,6 +210,9 @@ private fun xmbInGameColumns(controller: XmbController, game: GameInfo?): List<X
     // save states last, as they do not work in every game.
     val gameItems = buildList {
         running?.let(::add)
+        add(XmbNode.Action("ingame.exportLog", com.armsx2.ui.emulation.CellionLogExport.label, XmbIcon("explore_category_game", "tex_game", "↓")) {
+            com.armsx2.ui.emulation.CellionLogExport.share(context)
+        })
         // Restart has no firmware icon; it is drawn from Quit's ring (XmbFirmware.restartFrom).
         add(XmbNode.Action("ingame.restart", restart, XmbIcon("explore_category_game", "tex_quit#restart", "↻")) { askRestart() })
         add(xmbDiscNode(swap = false))

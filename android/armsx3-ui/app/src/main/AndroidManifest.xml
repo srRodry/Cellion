@@ -317,6 +317,15 @@
             android:excludeFromRecents="true"
             android:exported="false" />
 
+        <provider
+            android:name="com.armsx2.ui.emulation.CellionLogProvider"
+            android:authorities="${applicationId}.cellionlogs"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/cellion_log_paths" />
+        </provider>
 </application>
 
 
